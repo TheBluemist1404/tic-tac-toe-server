@@ -51,9 +51,14 @@ export const initializeSocket = (httpServer: HttpServer) => {
       }
     );
 
-    socket.on("game:move", ({ newBoard, roomId }) => {
-      console.log(newBoard, roomId);
-      io?.to(roomId).emit("game:move", newBoard);
+    // socket.on("game:move", ({ newBoard, roomId }) => {
+    //   console.log(newBoard, roomId);
+    //   io?.to(roomId).emit("game:move", newBoard);
+    // });
+
+    socket.on("game:move", ({ row, col, roomId }) => {
+      console.log(row, col, roomId);
+      io?.to(roomId).emit("game:move", {row, col});
     });
 
     socket.on("game:result", ({ result, roomId }) => {
