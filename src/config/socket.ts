@@ -56,6 +56,11 @@ export const initializeSocket = (httpServer: HttpServer) => {
     //   io?.to(roomId).emit("game:move", newBoard);
     // });
 
+    socket.on("game:reset", ({roomId})=>{
+      console.log("Reset game for room ", roomId);
+      io?.to(roomId).emit("game:reset");
+    })
+
     socket.on("game:move", ({ row, col, roomId }) => {
       console.log(row, col, roomId);
       io?.to(roomId).emit("game:move", {row, col});
@@ -78,7 +83,7 @@ export const initializeSocket = (httpServer: HttpServer) => {
     const count = room ? room.size : 0;
     console.log(count)
     if (count === 2) {
-      io?.to(roomId).emit("start-game");
+      io?.to(roomId).emit("game:start");
     }
 
     console.log(`Start game at room ${roomId}`);
