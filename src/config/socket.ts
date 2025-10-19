@@ -17,14 +17,41 @@ export const initializeSocket = (httpServer: HttpServer) => {
   io.on("connection", (socket) => {
     console.log(`Socket connected: ${socket.id}`);
 
-    socket.on("room:join", ({roomId}) => {
+    socket.on("room:join", ({roomId}: {roomId: string}, ack?: (res: any) => void) => {
       console.log(`socket ${socket.id} join room ${roomId}`);
-      socket.join(roomId);
+      // socket.join(roomId);
+
+      if (typeof roomId !== 'string' || !roomId.trim()) {
+      return ack?.({ ok: false, error: 'Invalid roomId' })
+    }
+
+    // Check current members in this process
+    const room = io?.sockets.adapter.rooms.get(roomId)
+    const count = room ? room.size : 0
+
+    if (count >= 2) {
+      return ack?.({ ok: false, error: 'Room is full' })
+    }
+
+    // Join and assign role
+    socket.join(roomId)
+    const role: 'Odd' | 'Even' = count === 0 ? 'Odd' : 'Even'
+    ack?.({ ok: true, role, players: count + 1 })
+
+    // Notify the other side that someone joined
+    socket.to(roomId).emit('room:opponent-joined')
+
+    console.log(`Socket ${socket.id} joined ${roomId} as ${role} (players: ${count + 1})`)
     })
 
     socket.on("game:move", ({newBoard, roomId}) => {
       console.log(newBoard, roomId);
       io?.to(roomId).emit("game:move", newBoard)
+    })
+
+    socket.on("game:result", ({result, roomId}) => {
+      console.log("game result: ", result);
+      io?.to(roomId).emit("game:result", result)
     })
 
     socket.on("disconnect", () => {
